@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VALO HELPER — Lineup & Intel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:      #0d0e14;
+    --surface: #13151e;
+    --card:    #181b26;
+    --border:  #252838;
+    --accent:  #ff4655;
+    --teal:    #00e5c4;
+    --muted:   #5a6080;
+    --text:    #e8eaf0;
+    --subtext: #8890b0;
+    --tag-bg:  #1e2235;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px; min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px; position: sticky; top: 0; z-index: 200;
+  }
+  .logo { font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+  .logo span { color: var(--accent); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    background: none; border: none; color: var(--subtext);
+    font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 1px;
+    padding: 6px 16px; cursor: pointer; border-radius: 4px; transition: all .15s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--card); }
+  .nav-tab.active { color: var(--accent); background: rgba(255,70,85,.1); }
+
+  /* PAGES */
+  .page { display: none; padding: 24px; max-width: 1280px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* FILTER BAR */
+  .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; align-items: center; }
+  .filter-select {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; outline: none;
+    transition: border-color .15s; min-width: 140px;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-select option { background: var(--card); }
+  .badge {
+    background: rgba(255,70,85,.12); color: var(--accent);
+    font-family: 'Rajdhani', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 1px; padding: 3px 10px; border-radius: 3px;
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  /* LINEUP CARD */
+  .lineup-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; cursor: pointer; transition: border-color .15s, transform .1s;
+    display: flex; flex-direction: column;
+  }
+  .lineup-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  /* thumbnail area */
+  .card-thumb {
+    width: 100%; aspect-ratio: 16/9; background: var(--surface);
+    position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .card-thumb img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform .3s;
+  }
+  .lineup-card:hover .card-thumb img { transform: scale(1.04); }
+  .card-thumb-placeholder {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .thumb-agent-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700;
+    border: 2px solid;
+  }
+  .thumb-agent-label {
+    font-family: 'Rajdhani', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 2px; color: var(--muted); text-transform: uppercase;
+  }
+
+  /* overlay badges on thumb */
+  .thumb-map-badge {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(0,0,0,.65); backdrop-filter: blur(4px);
+    color: var(--teal); font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 4px; font-family: 'Rajdhani', sans-serif;
+    border: 1px solid rgba(0,229,196,.25);
+  }
+  .thumb-side-badges {
+    position: absolute; top: 8px; left: 8px;
+    display: flex; gap: 4px;
+  }
+  .thumb-side-badge {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    padding: 3px 7px; border-radius: 4px; font-family: 'Rajdhani', sans-serif;
+    backdrop-filter: blur(4px);
+  }
+  .thumb-side-badge.atk { background: rgba(255,170,85,.2); color: #ffaa55; border: 1px solid rgba(255,170,85,.35); }
+  .thumb-side-badge.def { background: rgba(85,170,255,.2); color: #55aaff; border: 1px solid rgba(85,170,255,.35); }
+
+  /* video play icon */
+  .thumb-play {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(255,70,85,.85); color: white;
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+  }
+
+  /* card body */
+  .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card-top { display: flex; align-items: center; gap: 8px; }
+  .card-agent-name {
+    font-family: 'Rajdhani', sans-serif; font-size: 17px; font-weight: 700;
+    flex: 1;
+  }
+  .card-ability-chip {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    color: var(--subtext); background: var(--tag-bg);
+    padding: 2px 8px; border-radius: 3px; flex-shrink: 0;
+  }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .card-desc { font-size: 12px; color: var(--subtext); line-height: 1.55; flex: 1; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag {
+    background: var(--tag-bg); color: var(--subtext);
+    font-size: 10px; padding: 2px 7px; border-radius: 3px;
+    font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: .5px;
+  }
+
+  /* difficulty bar */
+  .diff-bar { display: flex; gap: 3px; align-items: center; flex-shrink: 0; }
+  .diff-seg { width: 14px; height: 4px; border-radius: 2px; background: var(--border); }
+  .diff-seg.on.d1 { background: #00e5c4; }
+  .diff-seg.on.d2 { background: #ffaa55; }
+  .diff-seg.on.d3 { background: var(--accent); }
+  .diff-label { font-size: 10px; color: var(--muted); margin-left: 4px; font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: .5px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.75); backdrop-filter: blur(6px);
+    z-index: 500; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto;
+    animation: modalIn .2s ease;
+  }
+  @keyframes modalIn { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal::-webkit-scrollbar { width: 4px; }
+  .modal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .modal-thumb { width: 100%; aspect-ratio: 16/9; overflow: hidden; border-radius: 13px 13px 0 0; background: var(--surface); position: relative; }
+  .modal-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .modal-thumb-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(0,0,0,.6); border: 1px solid var(--border);
+    color: var(--subtext); width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; transition: color .15s;
+    z-index: 10;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 22px 26px 28px; }
+  .modal-header { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+  .modal-agent-badge {
+    width: 52px; height: 52px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-size: 20px; font-weight: 700;
+    border: 2px solid;
+  }
+  .modal-title-block { flex: 1; }
+  .modal-agent { font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 700; line-height: 1; }
+  .modal-subtitle { font-size: 13px; color: var(--subtext); margin-top: 4px; }
+  .modal-map-badge {
+    font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    color: var(--teal); background: rgba(0,229,196,.08); border: 1px solid rgba(0,229,196,.2);
+    padding: 4px 12px; border-radius: 6px; flex-shrink: 0;
+  }
+  .modal-tags-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .modal-tag { background: var(--tag-bg); color: var(--subtext); font-size: 11px; padding: 3px 10px; border-radius: 4px; font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: .5px; }
+  .modal-tag.atk { color: #ffaa55; background: rgba(255,170,85,.1); }
+  .modal-tag.def { color: #55aaff; background: rgba(85,170,255,.1); }
+  .modal-section-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; font-family: 'Rajdhani', sans-serif; margin-bottom: 8px; }
+  .modal-desc {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; font-size: 13px; color: var(--text); line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .modal-video-link {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,70,85,.08); border: 1px solid rgba(255,70,85,.2);
+    color: var(--accent); padding: 10px 14px; border-radius: 8px;
+    text-decoration: none; font-size: 13px; font-weight: 600;
+    transition: background .15s; margin-bottom: 16px;
+    font-family: 'Rajdhani', sans-serif; letter-spacing: .5px;
+  }
+  .modal-video-link:hover { background: rgba(255,70,85,.15); }
+  .modal-diff-row { display: flex; align-items: center; gap: 10px; }
+  .modal-diff-bar { display: flex; gap: 5px; }
+  .modal-diff-seg { width: 40px; height: 5px; border-radius: 3px; background: var(--border); }
+  .modal-diff-seg.on.d1 { background: #00e5c4; }
+  .modal-diff-seg.on.d2 { background: #ffaa55; }
+  .modal-diff-seg.on.d3 { background: var(--accent); }
+  .modal-diff-text { font-size: 12px; color: var(--subtext); font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: .5px; }
+
+  /* empty state */
+  .empty-state { text-align: center; padding: 80px 20px; color: var(--muted); font-family: 'Rajdhani', sans-serif; font-size: 16px; letter-spacing: 1px; grid-column: 1/-1; }
+
+  /* AI CHAT */
+  .chat-layout { display: flex; flex-direction: column; gap: 16px; max-width: 800px; margin: 0 auto; }
+  .section-title { font-family: 'Rajdhani', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+  .quick-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .quick-btn {
+    background: var(--tag-bg); border: 1px solid var(--border); color: var(--subtext);
+    padding: 5px 13px; border-radius: 20px; font-size: 12px; cursor: pointer;
+    transition: all .15s;
+  }
+  .quick-btn:hover { border-color: var(--accent); color: var(--text); background: rgba(255,70,85,.08); }
+  .chat-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    height: 480px; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .chat-box::-webkit-scrollbar { width: 4px; }
+  .chat-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .msg-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .msg.ai .msg-avatar { background: rgba(255,70,85,.2); color: var(--accent); }
+  .msg.user .msg-avatar { background: rgba(0,229,196,.15); color: var(--teal); }
+  .msg-bubble { max-width: 80%; padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6; }
+  .msg.ai .msg-bubble { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+  .msg.user .msg-bubble { background: rgba(255,70,85,.12); border: 1px solid rgba(255,70,85,.25); color: var(--text); }
+  .chat-input-row { display: flex; gap: 10px; align-items: flex-end; }
+  .chat-input {
+    flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 12px 16px; border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 13px;
+    outline: none; resize: none; min-height: 46px; max-height: 120px; transition: border-color .15s; line-height: 1.5;
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input::placeholder { color: var(--muted); }
+  .send-btn {
+    background: var(--accent); border: none; color: white;
+    padding: 12px 20px; border-radius: 8px;
+    font-family: 'Rajdhani', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer; transition: background .15s, transform .1s; white-space: nowrap;
+  }
+  .send-btn:hover { background: #ff2d3f; }
+  .send-btn:disabled { background: var(--muted); cursor: not-allowed; }
+  .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: .2s; }
+  .typing-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  /* EDITOR */
+  .editor-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 768px) { .editor-layout { grid-template-columns: 1fr; } }
+  .editor-panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .editor-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 1px;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .editor-title::before { content: ''; width: 3px; height: 16px; background: var(--accent); border-radius: 2px; }
+  .form-group { margin-bottom: 13px; }
+  .form-label { display: block; font-size: 11px; font-weight: 600; color: var(--subtext); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 5px; font-family: 'Rajdhani', sans-serif; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; transition: border-color .15s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface); }
+  .tag-input-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .tag-toggle {
+    background: var(--tag-bg); border: 1px solid var(--border); color: var(--subtext);
+    padding: 4px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; transition: all .15s;
+    font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: .5px;
+  }
+  .tag-toggle.selected { border-color: var(--accent); color: var(--accent); background: rgba(255,70,85,.1); }
+  .add-btn {
+    background: var(--accent); border: none; color: white;
+    padding: 10px 20px; border-radius: 6px; font-family: 'Rajdhani', sans-serif;
+    font-size: 14px; font-weight: 700; letter-spacing: 1px; cursor: pointer; width: 100%;
+    transition: background .15s; margin-top: 4px;
+  }
+  .add-btn:hover { background: #ff2d3f; }
+  .success-toast {
+    display: none; background: rgba(0,229,196,.1); border: 1px solid rgba(0,229,196,.3);
+    color: var(--teal); padding: 10px 14px; border-radius: 6px; font-size: 13px;
+    margin-top: 10px; font-family: 'Rajdhani', sans-serif; font-weight: 600; letter-spacing: .5px;
+  }
+  .existing-list { display: flex; flex-direction: column; gap: 8px; max-height: 500px; overflow-y: auto; }
+  .existing-list::-webkit-scrollbar { width: 4px; }
+  .existing-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .existing-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 14px; display: flex; gap: 10px; align-items: center;
+  }
+  .existing-thumb {
+    width: 52px; height: 36px; border-radius: 4px; overflow: hidden;
+    background: var(--card); flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-size: 11px; font-weight: 700;
+  }
+  .existing-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .existing-item-info { flex: 1; min-width: 0; }
+  .existing-item-title { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .existing-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .del-btn {
+    background: rgba(255,70,85,.1); border: 1px solid rgba(255,70,85,.2); color: var(--accent);
+    padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; flex-shrink: 0; transition: background .15s;
+  }
+  .del-btn:hover { background: rgba(255,70,85,.25); }
+
+  /* preview img in form */
+  .img-preview {
+    width: 100%; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border);
+    display: none; margin-top: 6px;
+  }
+  .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .img-preview.show { display: block; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VALO<span>HELPER</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('lineups',this)">LINEUPS</button>
+    <button class="nav-tab" onclick="showPage('ai',this)">AI CHAT</button>
+    <button class="nav-tab" onclick="showPage('editor',this)">จัดการข้อมูล</button>
+  </div>
+</header>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-thumb" id="modal-thumb">
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-header">
+        <div class="modal-agent-badge" id="modal-agent-badge"></div>
+        <div class="modal-title-block">
+          <div class="modal-agent" id="modal-agent"></div>
+          <div class="modal-subtitle" id="modal-subtitle"></div>
+        </div>
+        <div class="modal-map-badge" id="modal-map-badge"></div>
+      </div>
+      <div class="modal-tags-row" id="modal-tags-row"></div>
+      <div class="modal-section-label">วิธีทำ</div>
+      <div class="modal-desc" id="modal-desc"></div>
+      <div id="modal-video-wrap"></div>
+      <div class="modal-diff-row">
+        <div class="modal-diff-bar" id="modal-diff-bar"></div>
+        <div class="modal-diff-text" id="modal-diff-text"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LINEUPS PAGE -->
+<div class="page active" id="page-lineups">
+  <div class="filter-row">
+    <select class="filter-select" id="filter-map" onchange="renderCards()"><option value="">ทุก Map</option></select>
+    <select class="filter-select" id="filter-agent" onchange="renderCards()"><option value="">ทุก Agent</option></select>
+    <select class="filter-select" id="filter-ability" onchange="renderCards()"><option value="">ทุก Ability</option></select>
+    <select class="filter-select" id="filter-side" onchange="renderCards()">
+      <option value="">ATK + DEF</option>
+      <option value="ATK">ATK</option>
+      <option value="DEF">DEF</option>
+    </select>
+    <span class="badge" id="count-badge">0 lineups</span>
+  </div>
+  <div class="cards-grid" id="cards-grid"></div>
+</div>
+
+<!-- AI PAGE -->
+<div class="page" id="page-ai">
+  <div class="chat-layout">
+    <div>
+      <div class="section-title">ถามเกี่ยวกับ Valorant ได้เลย</div>
+      <div class="quick-prompts">
+        <button class="quick-btn" onclick="quickPrompt('Sova Bind A site dart lineup ยิงจากไหน?')">Sova Bind dart</button>
+        <button class="quick-btn" onclick="quickPrompt('จุด free peek ของ Ascent B main คืออะไร?')">Free peek Ascent</button>
+        <button class="quick-btn" onclick="quickPrompt('Fade Haven C site เล่นยังไง?')">Fade Haven C</button>
+        <button class="quick-btn" onclick="quickPrompt('KAY/O knife lineup สำหรับ Lotus A site')">KAY/O Lotus A</button>
+        <button class="quick-btn" onclick="quickPrompt('เมื่อไหร่ควร force buy?')">Economy guide</button>
+        <button class="quick-btn" onclick="quickPrompt('Skye Icebox B site flash lineup')">Skye Icebox B</button>
+      </div>
+    </div>
+    <div class="chat-box" id="chat-box">
+      <div class="msg ai">
+        <div class="msg-avatar">AI</div>
+        <div class="msg-bubble">สวัสดีครับ! ถามเรื่อง Valorant ได้เลย — lineup, free peek, จุดวาง ability, economy หรืออะไรก็ได้ครับ 🎯</div>
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chat-input" placeholder="เช่น: Sova Bind A site dart lineup ยิงจากไหน?" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendChat()">ส่ง</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDITOR PAGE -->
+<div class="page" id="page-editor">
+  <div class="editor-layout">
+    <div class="editor-panel">
+      <div class="editor-title">เพิ่ม Lineup ใหม่</div>
+
+      <div class="form-group">
+        <label class="form-label">Agent</label>
+        <input class="form-input" id="e-agent" placeholder="เช่น Sova, Fade, KAY/O" list="agent-list" oninput="updateThumbPreview()">
+        <datalist id="agent-list">
+          <option value="Sova"><option value="Fade"><option value="Skye">
+          <option value="KAY/O"><option value="Breach"><option value="Gekko">
+          <option value="Cypher"><option value="Killjoy"><option value="Sage">
+          <option value="Chamber"><option value="Viper"><option value="Brimstone">
+          <option value="Omen"><option value="Astra"><option value="Harbor">
+          <option value="Jett"><option value="Reyna"><option value="Phoenix">
+          <option value="Raze"><option value="Yoru"><option value="Neon">
+          <option value="Iso"><option value="Clove"><option value="Deadlock">
+          <option value="Tejo"><option value="Vyse">
+        </datalist>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Map</label>
+        <select class="form-select" id="e-map">
+          <option>Bind</option><option>Haven</option><option>Split</option>
+          <option>Ascent</option><option>Icebox</option><option>Breeze</option>
+          <option>Fracture</option><option>Pearl</option><option>Lotus</option>
+          <option>Sunset</option><option>Abyss</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Ability</label>
+        <input class="form-input" id="e-ability" placeholder="เช่น Recon Bolt (E), Owl Drone (C)">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ชื่อ Lineup</label>
+        <input class="form-input" id="e-title" placeholder="เช่น A site full scan from A main">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">อธิบาย</label>
+        <textarea class="form-textarea" id="e-desc" placeholder="อธิบายขั้นตอน จุดยืน และจุดที่ ability ไปตก..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">URL รูปภาพ Lineup (แนะนำ 16:9)</label>
+        <input class="form-input" id="e-img" placeholder="https://i.imgur.com/... หรือ URL รูปใดก็ได้" oninput="previewImg(this)">
+        <div class="img-preview" id="img-preview-box"><img id="img-preview-el" src="" alt="preview"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px;">ใส่ URL รูปที่ถ่ายจากในเกม หรือ screenshot lineup ก็ได้ครับ</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">URL วิดีโอ (ไม่บังคับ)</label>
+        <input class="form-input" id="e-url" placeholder="https://youtube.com/... หรือ link อื่น">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Side</label>
+        <div class="tag-input-row" id="side-tags">
+          <button class="tag-toggle" data-val="ATK" onclick="toggleTag(this)">ATK</button>
+          <button class="tag-toggle" data-val="DEF" onclick="toggleTag(this)">DEF</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Tags เพิ่มเติม</label>
+        <div class="tag-input-row" id="extra-tags">
+          <button class="tag-toggle" data-val="Post-plant" onclick="toggleTag(this)">Post-plant</button>
+          <button class="tag-toggle" data-val="Default" onclick="toggleTag(this)">Default</button>
+          <button class="tag-toggle" data-val="Retake" onclick="toggleTag(this)">Retake</button>
+          <button class="tag-toggle" data-val="Pistol" onclick="toggleTag(this)">Pistol</button>
+          <button class="tag-toggle" data-val="Full buy" onclick="toggleTag(this)">Full buy</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ความยาก</label>
+        <div class="tag-input-row" id="diff-tags">
+          <button class="tag-toggle" data-val="1" onclick="selectDiff(this)">⭐ ง่าย</button>
+          <button class="tag-toggle" data-val="2" onclick="selectDiff(this)">⭐⭐ กลาง</button>
+          <button class="tag-toggle" data-val="3" onclick="selectDiff(this)">⭐⭐⭐ ยาก</button>
+        </div>
+      </div>
+
+      <button class="add-btn" onclick="addLineup()">+ เพิ่ม Lineup</button>
+      <div class="success-toast" id="success-toast">✓ เพิ่มสำเร็จแล้วครับ!</div>
+    </div>
+
+    <div class="editor-panel">
+      <div class="editor-title">Lineups ทั้งหมด (<span id="total-count">0</span>)</div>
+      <div class="existing-list" id="existing-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── AGENT COLORS & ROLES ────────────────────────────────
+const AGENT_INFO = {
+  Sova:    { color: '#4a90d9', role: 'Initiator' },
+  Fade:    { color: '#9b59b6', role: 'Initiator' },
+  Skye:    { color: '#2ecc71', role: 'Initiator' },
+  'KAY/O': { color: '#e74c3c', role: 'Initiator' },
+  Breach:  { color: '#e67e22', role: 'Initiator' },
+  Gekko:   { color: '#27ae60', role: 'Initiator' },
+  Cypher:  { color: '#95a5a6', role: 'Sentinel' },
+  Killjoy: { color: '#f1c40f', role: 'Sentinel' },
+  Sage:    { color: '#00b894', role: 'Sentinel' },
+  Chamber: { color: '#d4a017', role: 'Sentinel' },
+  Deadlock:{ color: '#6c5ce7', role: 'Sentinel' },
+  Vyse:    { color: '#a29bfe', role: 'Sentinel' },
+  Viper:   { color: '#00b894', role: 'Controller' },
+  Brimstone:{ color: '#e17055', role: 'Controller' },
+  Omen:    { color: '#6c5ce7', role: 'Controller' },
+  Astra:   { color: '#a29bfe', role: 'Controller' },
+  Harbor:  { color: '#0984e3', role: 'Controller' },
+  Clove:   { color: '#fd79a8', role: 'Controller' },
+  Jett:    { color: '#74b9ff', role: 'Duelist' },
+  Reyna:   { color: '#9b59b6', role: 'Duelist' },
+  Phoenix: { color: '#e67e22', role: 'Duelist' },
+  Raze:    { color: '#e74c3c', role: 'Duelist' },
+  Yoru:    { color: '#2980b9', role: 'Duelist' },
+  Neon:    { color: '#00cec9', role: 'Duelist' },
+  Iso:     { color: '#636e72', role: 'Duelist' },
+  Tejo:    { color: '#fd79a8', role: 'Initiator' },
+};
+
+function agentColor(name) { return (AGENT_INFO[name] || {}).color || '#8890b0'; }
+function agentRole(name)  { return (AGENT_INFO[name] || {}).role  || ''; }
+function agentInitial(name) { return name ? name.substring(0,2).toUpperCase() : '??'; }
+
+const DIFF_LABEL = { 1: 'ง่าย', 2: 'กลาง', 3: 'ยาก' };
+
+// ─── DEFAULT DATA ─────────────────────────────────────────
+const DEFAULT_DB = [
+  { id:1, agent:'Sova',    map:'Bind',   ability:'Recon Bolt (E)',    title:'A site full scan from A short',
+    desc:'ยืนที่มุม A short หันหน้าเข้าหา A site ยิง Recon Bolt ไปที่กำแพงด้านบน ปรับ 2 bounce ให้ลูกตกใกล้ orb เพื่อ scan ได้ทั้ง A เกือบทั้งหมด รอดูจาก minimap ก่อน push',
+    side:['ATK'], tags:['Default','Full buy'], difficulty:2, img:'', url:'' },
+  { id:2, agent:'Sova',    map:'Ascent', ability:'Recon Bolt (E)',    title:'B site scan จาก B main',
+    desc:'ยืนใกล้ทางเข้า B main ยิง Recon Bolt ขึ้นท้องฟ้าด้วย 1 bounce ให้ลูกตกกลาง B เพื่อ reveal เกือบทุกจุดใน B site ก่อน rush เข้า',
+    side:['ATK'], tags:['Default'], difficulty:1, img:'', url:'' },
+  { id:3, agent:'Fade',    map:'Haven',  ability:'Haunt (E)',         title:'C site full reveal จาก C long',
+    desc:'เดินไปหน้า C long กด E โยน Haunt ข้ามกำแพงให้ลงใน C site ก่อน push จะ reveal ทุกคนที่ซ่อนอยู่ใน site และทำ nearsight ด้วยถ้าอยู่ใกล้',
+    side:['ATK'], tags:['Default','Full buy'], difficulty:1, img:'', url:'' },
+  { id:4, agent:'KAY/O',  map:'Lotus',  ability:'ZERO/point (E)',    title:'A site full suppress จาก A main',
+    desc:'ยืนที่หัว A main กด E ขว้าง Knife ข้ามกำแพงเข้า A site ตรงๆ suppress ทุก ability ใน A — ใช้คู่กับ execute ได้ทันที ไม่โดน KJ turret หรือ Cypher trap',
+    side:['ATK'], tags:['Default','Full buy'], difficulty:2, img:'', url:'' },
+  { id:5, agent:'Cypher',  map:'Ascent', ability:'Trapwire (C)',      title:'B site double trap setup',
+    desc:'วาง Trapwire ข้าม B garage door 1 เส้น + อีกเส้น B short เพื่อ cover 2 angle ในครั้งเดียว ตัวเองซ่อนใน B site คอย watch cam',
+    side:['DEF'], tags:['Default','Pistol'], difficulty:2, img:'', url:'' },
+  { id:6, agent:'Killjoy', map:'Bind',   ability:'Alarmbot (C)',      title:'B site bot ซ่อนใต้ box',
+    desc:'วาง Alarmbot ซ่อนใต้ box หน้า B elbow ยากมองเห็น — ใครเดินผ่านจะโดน debuff ทันที ใช้ตอน default def ก่อน rotate และ recall ถ้า attacker มา B',
+    side:['DEF'], tags:['Default'], difficulty:1, img:'', url:'' },
+];
+
+// ─── STATE ───────────────────────────────────────────────
+let lineupDB   = JSON.parse(localStorage.getItem('valorant_lineups') || 'null') || DEFAULT_DB;
+let chatHistory = [];
+let selectedDiff = 1;
+
+function saveDB() { localStorage.setItem('valorant_lineups', JSON.stringify(lineupDB)); }
+
+// ─── PAGE NAV ─────────────────────────────────────────────
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'lineups') populateFilters();
+  if (name === 'editor')  renderExistingList();
+}
+
+// ─── FILTERS & CARDS ─────────────────────────────────────
+function populateFilters() {
+  const maps     = [...new Set(lineupDB.map(l => l.map))].sort();
+  const agents   = [...new Set(lineupDB.map(l => l.agent))].sort();
+  const abilities= [...new Set(lineupDB.map(l => l.ability))].sort();
+  fillSelect('filter-map',     maps,      'ทุก Map');
+  fillSelect('filter-agent',   agents,    'ทุก Agent');
+  fillSelect('filter-ability', abilities, 'ทุก Ability');
+  renderCards();
+}
+
+function fillSelect(id, opts, placeholder) {
+  const sel = document.getElementById(id), cur = sel.value;
+  sel.innerHTML = `<option value="">${placeholder}</option>`;
+  opts.forEach(o => {
+    const opt = document.createElement('option');
+    opt.value = o; opt.textContent = o;
+    if (o === cur) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function diffSegHTML(difficulty, prefix='') {
+  const colors = { 1:'d1', 2:'d2', 3:'d3' };
+  const cls = colors[difficulty] || 'd1';
+  return [1,2,3].map(i =>
+    `<div class="${prefix}diff-seg ${i <= difficulty ? 'on ' + cls : ''}"></div>`
+  ).join('');
+}
+
+function renderCards() {
+  const map     = document.getElementById('filter-map').value;
+  const agent   = document.getElementById('filter-agent').value;
+  const ability = document.getElementById('filter-ability').value;
+  const side    = document.getElementById('filter-side').value;
+
+  const filtered = lineupDB.filter(l =>
+    (!map     || l.map     === map)     &&
+    (!agent   || l.agent   === agent)   &&
+    (!ability || l.ability === ability) &&
+    (!side    || l.side.includes(side))
+  );
+
+  document.getElementById('count-badge').textContent = `${filtered.length} lineup${filtered.length !== 1 ? 's' : ''}`;
+
+  const grid = document.getElementById('cards-grid');
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state">ไม่พบ lineup ที่ตรงกับ filter ครับ</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(l => {
+    const color  = agentColor(l.agent);
+    const initial = agentInitial(l.agent);
+    const thumbContent = l.img
+      ? `<img src="${l.img}" alt="${l.title}" onerror="this.parentElement.innerHTML='${thumbPlaceholderInner(l, color, initial)}'">`
+      : thumbPlaceholderInner(l, color, initial);
+
+    return `
+    <div class="lineup-card" onclick="openModal(${l.id})">
+      <div class="card-thumb">
+        ${thumbContent}
+        <div class="thumb-side-badges">
+          ${l.side.map(s => `<span class="thumb-side-badge ${s.toLowerCase()}">${s}</span>`).join('')}
+        </div>
+        <div class="thumb-map-badge">${l.map}</div>
+        ${l.url ? `<div class="thumb-play">▶</div>` : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-agent-name" style="color:${color}">${l.agent}</div>
+          <div class="card-ability-chip">${l.ability}</div>
+        </div>
+        <div class="card-title">${l.title}</div>
+        <div class="card-desc">${l.desc.length > 90 ? l.desc.substring(0,90) + '…' : l.desc}</div>
+        <div class="card-footer">
+          <div class="card-tags">
+            ${l.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+          </div>
+          <div class="diff-bar">
+            ${diffSegHTML(l.difficulty)}
+            <span class="diff-label">${DIFF_LABEL[l.difficulty] || ''}</span>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function thumbPlaceholderInner(l, color, initial) {
+  const role = agentRole(l.agent);
+  return `<div class="card-thumb-placeholder" style="background:${color}18">
+    <div class="thumb-agent-icon" style="background:${color}22;border-color:${color}55;color:${color}">${initial}</div>
+    <div class="thumb-agent-label">${role}</div>
+  </div>`;
+}
+
+// ─── MODAL ───────────────────────────────────────────────
+function openModal(id) {
+  const l = lineupDB.find(x => x.id === id);
+  if (!l) return;
+
+  const color  = agentColor(l.agent);
+  const initial= agentInitial(l.agent);
+  const role   = agentRole(l.agent);
+
+  // thumb
+  const thumbEl = document.getElementById('modal-thumb');
+  const closeBtn = `<button class="modal-close" onclick="closeModalDirect()">✕</button>`;
+  if (l.img) {
+    thumbEl.innerHTML = `${closeBtn}<img src="${l.img}" alt="${l.title}" style="width:100%;height:100%;object-fit:cover">`;
+  } else {
+    thumbEl.innerHTML = `${closeBtn}
+      <div class="modal-thumb-placeholder" style="background:${color}18">
+        <div class="thumb-agent-icon" style="width:72px;height:72px;font-size:28px;background:${color}22;border-color:${color}55;color:${color}">${initial}</div>
+      </div>`;
+  }
+
+  // badge
+  const badge = document.getElementById('modal-agent-badge');
+  badge.style.background     = color + '22';
+  badge.style.borderColor    = color + '66';
+  badge.style.color          = color;
+  badge.textContent          = initial;
+
+  document.getElementById('modal-agent').textContent    = l.agent;
+  document.getElementById('modal-agent').style.color    = color;
+  document.getElementById('modal-subtitle').textContent = `${role} · ${l.ability}`;
+  document.getElementById('modal-map-badge').textContent= l.map;
+  document.getElementById('modal-desc').textContent     = l.desc;
+
+  // tags
+  const tagsRow = document.getElementById('modal-tags-row');
+  tagsRow.innerHTML =
+    l.side.map(s => `<span class="modal-tag ${s.toLowerCase()}">${s}</span>`).join('') +
+    l.tags.map(t => `<span class="modal-tag">${t}</span>`).join('');
+
+  // video
+  const videoWrap = document.getElementById('modal-video-wrap');
+  videoWrap.innerHTML = l.url
+    ? `<a class="modal-video-link" href="${l.url}" target="_blank">▶ ดูวิดีโอ Lineup</a>`
+    : '';
+
+  // difficulty
+  document.getElementById('modal-diff-bar').innerHTML  = diffSegHTML(l.difficulty, 'modal-');
+  document.getElementById('modal-diff-text').textContent= `ความยาก: ${DIFF_LABEL[l.difficulty] || ''}`;
+
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalDirect(); });
+
+// ─── AI CHAT ─────────────────────────────────────────────
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } }
+function quickPrompt(text) { document.getElementById('chat-input').value = text; sendChat(); }
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  appendMsg('user', text);
+  input.value = ''; input.style.height = 'auto';
+  chatHistory.push({ role: 'user', content: text });
+
+  const btn = document.getElementById('send-btn');
+  btn.disabled = true;
+  const typingId = appendTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `คุณคือ Valorant coach ผู้เชี่ยวชาญ ตอบเป็นภาษาไทยเสมอ เน้นความกระชับและปฏิบัติได้จริง
+ความเชี่ยวชาญ: lineup ของทุก initiator (Sova, Fade, Skye, KAY/O, Breach, Gekko), free peek spots, จุดวาง ability ของ sentinel/controller, economy, และ meta ปัจจุบัน
+เมื่อตอบเรื่อง lineup ให้ระบุ: (1) จุดยืน (2) วิธีเล็ง/โยน (3) ผลที่ได้
+ห้ามตอบยาวเกินไป ตอบตรงประเด็น`,
+        messages: chatHistory
+      })
+    });
+    removeTyping(typingId);
+    if (!res.ok) throw new Error();
+    const data  = await res.json();
+    const reply = data.content.map(c => c.text || '').join('');
+    chatHistory.push({ role: 'assistant', content: reply });
+    appendMsg('ai', reply);
+  } catch {
+    removeTyping(typingId);
+    appendMsg('ai', 'เกิดข้อผิดพลาดครับ ลองใหม่อีกครั้งได้เลย');
+  }
+  btn.disabled = false;
+}
+
+function appendMsg(role, text) {
+  const box = document.getElementById('chat-box');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-avatar">${role === 'ai' ? 'AI' : 'YOU'}</div>
+    <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function appendTyping() {
+  const box = document.getElementById('chat-box');
+  const id  = 'typing-' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = id;
+  div.innerHTML = `<div class="msg-avatar">AI</div>
+    <div class="msg-bubble"><div class="typing-indicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div></div>`;
+  box.appendChild(div); box.scrollTop = box.scrollHeight;
+  return id;
+}
+function removeTyping(id) { const el = document.getElementById(id); if (el) el.remove(); }
+
+// ─── EDITOR ──────────────────────────────────────────────
+function toggleTag(btn) { btn.classList.toggle('selected'); }
+function selectDiff(btn) {
+  document.querySelectorAll('#diff-tags .tag-toggle').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedDiff = parseInt(btn.dataset.val);
+}
+function getSelected(groupId) {
+  return [...document.querySelectorAll(`#${groupId} .tag-toggle.selected`)].map(b => b.dataset.val);
+}
+
+function previewImg(input) {
+  const box = document.getElementById('img-preview-box');
+  const img = document.getElementById('img-preview-el');
+  const url = input.value.trim();
+  if (url) {
+    img.src = url;
+    box.classList.add('show');
+  } else {
+    box.classList.remove('show');
+  }
+}
+function updateThumbPreview() {} // placeholder
+
+function addLineup() {
+  const agent   = document.getElementById('e-agent').value.trim();
+  const map     = document.getElementById('e-map').value;
+  const ability = document.getElementById('e-ability').value.trim();
+  const title   = document.getElementById('e-title').value.trim();
+  const desc    = document.getElementById('e-desc').value.trim();
+  const img     = document.getElementById('e-img').value.trim();
+  const url     = document.getElementById('e-url').value.trim();
+  const side    = getSelected('side-tags');
+  const tags    = getSelected('extra-tags');
+
+  if (!agent || !ability || !title || !desc) { alert('กรอก Agent, Ability, ชื่อ และ อธิบาย ให้ครบนะครับ'); return; }
+  if (!side.length) { alert('เลือก Side (ATK/DEF) ด้วยนะครับ'); return; }
+
+  lineupDB.push({ id: Date.now(), agent, map, ability, title, desc, side, tags, difficulty: selectedDiff, img, url });
+  saveDB();
+
+  ['e-agent','e-ability','e-title','e-desc','e-img','e-url'].forEach(id => document.getElementById(id).value = '');
+  document.querySelectorAll('.tag-toggle.selected').forEach(b => b.classList.remove('selected'));
+  document.getElementById('img-preview-box').classList.remove('show');
+  selectedDiff = 1;
+
+  const toast = document.getElementById('success-toast');
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 2500);
+  renderExistingList();
+  populateFilters();
+}
+
+function renderExistingList() {
+  const list = document.getElementById('existing-list');
+  document.getElementById('total-count').textContent = lineupDB.length;
+
+  if (!lineupDB.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px;">ยังไม่มี lineup ครับ</div>';
+    return;
+  }
+
+  list.innerHTML = [...lineupDB].reverse().map(l => {
+    const color   = agentColor(l.agent);
+    const initial = agentInitial(l.agent);
+    const thumbContent = l.img
+      ? `<img src="${l.img}" alt="" onerror="this.style.display='none'">`
+      : `<span style="color:${color};font-size:11px;font-weight:700">${initial}</span>`;
+
+    return `<div class="existing-item">
+      <div class="existing-thumb" style="border:1px solid ${color}44;background:${color}11">${thumbContent}</div>
+      <div class="existing-item-info">
+        <div class="existing-item-title" style="color:${color}">${l.agent}</div>
+        <div class="existing-item-title" style="color:var(--text);font-size:12px;margin-top:1px">${l.title}</div>
+        <div class="existing-item-sub">${l.map} · ${l.side.join('/')}</div>
+      </div>
+      <button class="del-btn" onclick="deleteLineup(${l.id})">ลบ</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteLineup(id) {
+  if (!confirm('ลบ lineup นี้เลยนะ?')) return;
+  lineupDB = lineupDB.filter(l => l.id !== id);
+  saveDB(); renderExistingList(); populateFilters();
+}
+
+// ─── INIT ─────────────────────────────────────────────────
+populateFilters();
+</script>
+</body>
+</html>
